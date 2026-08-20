@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>命运报告 · 信息采集表</title>
+<style>
+  :root{
+    --bg:#f5f6fa; --card:#ffffff; --primary:#8a4bff; --primary-soft:#f3edff;
+    --text:#232638; --muted:#8a8fa3; --border:#e6e8f0; --ok:#2ecc71; --ok-soft:#e8f9ef;
+    --warn:#e67e22; --warn-soft:#fdf3e7; --danger:#e74c3c;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; margin:0; padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+    background:var(--bg); color:var(--text); padding-bottom:120px;}
+  .header{background:linear-gradient(135deg,#8a4bff,#5b6cff); color:#fff; padding:22px 18px 20px;}
+  .header h1{font-size:20px; font-weight:700; letter-spacing:1px;}
+  .header p{font-size:12px; opacity:.85; margin-top:6px; line-height:1.6;}
+  .nav-link{display:inline-block; margin-top:10px; background:rgba(255,255,255,.2);
+    color:#fff; font-size:12px; font-weight:600; padding:6px 12px; border-radius:20px;
+    text-decoration:none;}
+  .progress{display:flex; gap:4px; margin-top:14px;}
+  .progress .dot{flex:1; height:4px; border-radius:2px; background:rgba(255,255,255,.3);}
+  .progress .dot.done{background:#ffd76a;}
+  .card{background:var(--card); border-radius:14px; margin:12px 14px; padding:16px;
+    box-shadow:0 2px 10px rgba(30,40,90,.05);}
+  .sec-title{font-size:16px; font-weight:700; margin:4px 0 2px;}
+  .sec-desc{font-size:12px; color:var(--muted); margin-bottom:14px; line-height:1.6;}
+  .sec-badge{display:inline-block; font-size:11px; font-weight:700; border-radius:6px; padding:2px 8px;
+    background:var(--primary-soft); color:var(--primary); margin-bottom:8px;}
+  .field{margin-bottom:14px;}
+  .field:last-child{margin-bottom:0;}
+  .f-label{font-size:13px; font-weight:600; margin-bottom:5px; display:flex; align-items:center; gap:6px;}
+  .f-label .req{color:var(--danger); font-weight:700;}
+  .f-label .tag-rec{font-size:10px; color:var(--warn); background:var(--warn-soft); border-radius:4px; padding:1px 6px; font-weight:600;}
+  .f-label .tag-opt{font-size:10px; color:var(--muted); background:#f0f1f7; border-radius:4px; padding:1px 6px; font-weight:600;}
+  .f-example{font-size:11px; color:#b0b4c5; margin-bottom:5px;}
+  .f-example b{color:#9aa0b8; font-weight:600;}
+  input[type=text], input[type=number], textarea, select{
+    width:100%; border:2px solid var(--border); border-radius:10px; padding:11px 12px;
+    font-size:14px; font-family:inherit; color:var(--text); background:#fafbff;
+    outline:none; transition:border-color .15s;}
+  input:focus, textarea:focus, select:focus{border-color:var(--primary); background:#fff;}
+  textarea{resize:vertical; min-height:64px; line-height:1.6;}
+  input.err, textarea.err{border-color:var(--danger); background:#fef5f5;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{border:2px solid var(--border); background:#fff; border-radius:20px; padding:8px 14px;
+    font-size:13px; cursor:pointer; user-select:none; transition:all .15s; color:var(--text);}
+  .chip.sel{border-color:var(--primary); background:var(--primary-soft); color:var(--primary); font-weight:600;}
+  .radio-row{display:flex; gap:8px; flex-wrap:wrap;}
+  .radio-btn{border:2px solid var(--border); background:#fff; border-radius:10px; padding:9px 14px;
+    font-size:13px; cursor:pointer; user-select:none; transition:all .15s;}
+  .radio-btn.sel{border-color:var(--primary); background:var(--primary-soft); color:var(--primary); font-weight:600;}
+  .bottom-bar{position:fixed; left:0; right:0; bottom:0; background:#fff;
+    box-shadow:0 -2px 12px rgba(30,40,90,.08); padding:10px 14px calc(10px + env(safe-area-inset-bottom));}
+  .btn{display:block; width:100%; border:none; border-radius:12px; padding:14px;
+    font-size:16px; font-weight:700; cursor:pointer; transition:all .15s;}
+  .btn-primary{background:var(--primary); color:#fff;}
+  .btn-primary:active{transform:scale(.98); opacity:.9;}
+  .btn-ghost{background:#f0f1f7; color:var(--text); margin-top:8px; font-size:14px; padding:11px;}
+  .hint{text-align:center; font-size:11px; color:var(--muted); margin-top:8px;}
+  /* result panel */
+  .result-panel{display:none; position:fixed; inset:0; background:rgba(20,24,50,.55);
+    z-index:50; align-items:center; justify-content:center; padding:18px;}
+  .result-panel.show{display:flex;}
+  .result-box{background:#fff; border-radius:16px; width:100%; max-width:440px;
+    max-height:88vh; overflow-y:auto; padding:20px;}
+  .result-box h2{font-size:17px; text-align:center; margin-bottom:4px;}
+  .result-sub{font-size:12px; color:var(--muted); text-align:center; margin-bottom:14px;}
+  .seq-box{background:#f7f8fc; border:1px dashed var(--border); border-radius:10px;
+    padding:12px; font-family:Menlo,Consolas,monospace; font-size:11px; color:#555;
+    line-height:1.7; word-break:break-all; margin-bottom:12px; max-height:40vh; overflow-y:auto;}
+  .seq-box b{color:var(--primary);}
+  .btn-ok{background:var(--ok); color:#fff;}
+  .btn-copy{background:var(--primary); color:#fff; margin-top:8px;}
+  .mini-hint{font-size:12px; color:var(--muted); text-align:center; margin-top:10px; line-height:1.6; display:none;}
+  .err-msg{font-size:12px; color:var(--danger); text-align:center; margin-top:8px; display:none;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>命运报告 · 信息采集表</h1>
+  <p>★ 必填 4 项缺一不可 · 其余知道多少填多少<br>填完点「生成结果」→ 一键复制 → 发给 Hermes 即可</p>
+  <a class="nav-link" href="index.html">← MBTI 16题问卷</a>
+  <div class="progress" id="progress"></div>
+</div>
+
+<div id="sections"></div>
+
+<div class="bottom-bar">
+  <button class="btn btn-primary" id="submitBtn" onclick="generate()">生成结果</button>
+  <div class="hint" id="counter">已填 0 / 26 项</div>
+  <div class="err-msg" id="errMsg"></div>
+</div>
+
+<!-- result -->
+<div class="result-panel" id="resultPanel" onclick="if(event.target===this)closeResult()">
+  <div class="result-box">
+    <h2>✅ 采集完成</h2>
+    <div class="result-sub">点击下方按钮复制全部内容，粘贴发给 Hermes 即可生成报告</div>
+    <div class="seq-box" id="rText"></div>
+    <button class="btn btn-ok" onclick="copyResult()">一键复制</button>
+    <div class="mini-hint" id="rHint">✅ 已复制！粘贴到 Hermes 对话框发送即可</div>
+  </div>
+</div>
+
+<script>
+// ============ 表单结构 ============
+const SECTIONS = [
+  {id:"A", title:"A. 基础信息", desc:"排盘必需，越准越好", badge:"★ 必填 4 项",
+   fields:[
+     {id:"birth_date", label:"出生日期（公历）", req:true, example:"例：1991-04-18", type:"text", ph:"1991-04-18"},
+     {id:"birth_time", label:"出生时间（精确到分钟）", req:true, example:"例：21:30 / 不知道（23:00-01:00 请注明早子时/晚子时）", type:"text", ph:"21:30 或 不知道"},
+     {id:"birth_place", label:"出生城市 + 区县", req:true, example:"例：广州市越秀区，中国", type:"text", ph:"市/区县，国家"},
+     {id:"gender", label:"性别", req:true, example:"男 / 女", type:"radio", opts:["男","女"]},
+     {id:"lunar_birth", label:"农历生日（若知道）", example:"例：一九九一年三月初四", type:"text", ph:"可留空"},
+     {id:"time_source", label:"时间信息来源", example:"出生证明 / 家人记忆 / 估算", type:"radio", opts:["出生证明","家人记忆","估算","不知道"]},
+     {id:"name", label:"姓名 / 曾用名 / 改名年份", example:"例：周峰 / 无 / —", type:"text", ph:"可留空"}
+   ]},
+  {id:"B", title:"B. 人生现状", desc:"宫位校准，越全越准", badge:"推荐填写",
+   fields:[
+     {id:"career", label:"当前职业 / 行业 / 岗位", example:"例：互联网产品经理，8年", type:"text", ph:"可留空"},
+     {id:"career_stage", label:"职业阶段", example:"稳定 / 晋升期 / 转型 / 创业 / 求职", type:"radio", opts:["稳定","晋升期","转型","创业","求职"]},
+     {id:"marriage", label:"婚姻状况（+ 结婚年份）", example:"例：已婚，2020年", type:"text", ph:"可留空"},
+     {id:"children", label:"子女情况", example:"无 / 有（几个，性别）", type:"text", ph:"可留空"},
+     {id:"siblings", label:"兄弟姐妹（排行）", example:"例：1姐，排行老二", type:"text", ph:"可留空"},
+     {id:"education", label:"学历", example:"本科 / 硕士 / 博士", type:"radio", opts:["高中及以下","大专","本科","硕士","博士"]},
+     {id:"city", label:"当前居住城市", example:"例：深圳，中国", type:"text", ph:"可留空"},
+     {id:"moves", label:"居住变迁史", example:"例：2015 北京 → 2018 深圳", type:"text", ph:"可留空"},
+     {id:"parents", label:"父母状况（+ 出生年份）", example:"例：均健在，父1962 / 母1965", type:"text", ph:"可留空"}
+   ]},
+  {id:"C", title:"C. 心理偏好层", desc:"科学底层，MBTI 辅助", badge:"推荐填写",
+   fields:[
+     {id:"mbti", label:"MBTI 类型", example:"已知填类型（如 INTJ）/ 未知 → 可先做 16 题问卷 / 跳过", type:"text", ph:"如 INTJ，或填：不知道"},
+     {id:"stress", label:"压力时第一反应", example:"先独处想清楚 / 找人倾诉 / 立刻行动", type:"radio", opts:["先独处想清楚","找人倾诉","立刻行动"]}
+   ]},
+  {id:"D", title:"D. 历史校准", desc:"验证排盘，最增值", badge:"推荐填写",
+   fields:[
+     {id:"key_events", label:"关键事件年份（3-5个）", example:"例：2015换工作、2020结婚", type:"text", ph:"可留空"},
+     {id:"good_bad_years", label:"人生最顺 / 最不顺年份", example:"例：最顺2019，最不顺2016", type:"text", ph:"可留空"}
+   ]},
+  {id:"E", title:"E. 主题与关注", desc:"想看什么就勾什么", badge:"推荐填写",
+   fields:[
+     {id:"topics", label:"想看的主题（可多选）", type:"chips", opts:["事业","财运","婚姻","健康","综合"]},
+     {id:"confusion", label:"当前困惑（详细描述）", example:"例：想知道未来三年事业节奏与财富积累方式", type:"textarea", ph:"可留空"},
+     {id:"goals", label:"未来 3 年目标", example:"例：事业做到总监，资产积累 100万", type:"text", ph:"可留空"}
+   ]},
+  {id:"F", title:"F. 可选深度", desc:"玄学增强，可跳过", badge:"可选",
+   fields:[
+     {id:"true_solar", label:"真太阳时开关", type:"radio", opts:["开启（默认）","关闭"]},
+     {id:"health", label:"健康关注 / 家族病史", example:"例：父亲高血压（仅作提醒不作诊断）", type:"text", ph:"可留空"},
+     {id:"photo", label:"照片 / 面相（可选）", example:"可上传，倪海厦五形论辅助", type:"note"}
+   ]}
+];
+
+// 字段默认值（部分预设）
+const DEFAULTS = { true_solar: "开启（默认）" };
+
+let data = {};  // id -> value
+
+// ============ 渲染 ============
+function render(){
+  const wrap = document.getElementById('sections');
+  wrap.innerHTML = '';
+  SECTIONS.forEach(sec => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    let html = '<span class="sec-badge">' + sec.badge + '</span>' +
+               '<div class="sec-title">' + sec.title + '</div>' +
+               '<div class="sec-desc">' + sec.desc + '</div>';
+    sec.fields.forEach(f => {
+      html += fieldHTML(f);
+    });
+    card.innerHTML = html;
+    wrap.appendChild(card);
+  });
+  // 预设默认值
+  Object.keys(DEFAULTS).forEach(id => { data[id] = DEFAULTS[id]; });
+  updateProgress();
+}
+
+function fieldHTML(f){
+  let label = '<span class="f-label">' + f.label +
+    (f.req ? ' <span class="req">*</span>' : '') +
+    (f.req ? '' : (f.badge !== undefined ? '' : '<span class="tag-opt">选填</span>')) +
+    '</span>';
+  if (f.example) label += '<div class="f-example">' + f.example + '</div>';
+  let input = '';
+  if (f.type === 'radio') {
+    input = '<div class="radio-row" data-id="' + f.id + '">' +
+      f.opts.map(o => '<div class="radio-btn" data-id="' + f.id + '" data-v="' + o + '" onclick="pickRadio(this)">' + o + '</div>').join('') + '</div>';
+  } else if (f.type === 'chips') {
+    input = '<div class="chips" data-id="' + f.id + '">' +
+      f.opts.map(o => '<div class="chip" data-id="' + f.id + '" data-v="' + o + '" onclick="pickChip(this)">' + o + '</div>').join('') + '</div>';
+  } else if (f.type === 'textarea') {
+    input = '<textarea id="' + f.id + '" placeholder="' + (f.ph||'') + '" oninput="onInput(this)"></textarea>';
+  } else if (f.type === 'note') {
+    input = '<div class="f-example" style="margin-top:4px;">注：提交后可另行上传照片（微信直接发图即可）。</div>';
+  } else {
+    input = '<input type="text" id="' + f.id + '" placeholder="' + (f.ph||'') + '" oninput="onInput(this)">';
+  }
+  return '<div class="field">' + label + input + '</div>';
+}
+
+function onInput(el){
+  data[el.id] = el.value.trim();
+  el.classList.toggle('err', false);
+  updateProgress();
+}
+
+function pickRadio(el){
+  const id = el.dataset.id;
+  data[id] = el.dataset.v;
+  document.querySelectorAll('.radio-btn[data-id="' + id + '"]').forEach(b => b.classList.toggle('sel', b === el));
+  updateProgress();
+}
+
+function pickChip(el){
+  const id = el.dataset.id;
+  const v = el.dataset.v;
+  if (!data[id]) data[id] = [];
+  const arr = data[id];
+  const i = arr.indexOf(v);
+  if (i >= 0) arr.splice(i,1); else arr.push(v);
+  el.classList.toggle('sel', arr.includes(v));
+  updateProgress();
+}
+
+// ============ 进度 ============
+const COUNTED = SECTIONS.flatMap(s => s.fields).filter(f => f.type !== 'note');
+
+function fieldFilled(f){
+  const v = data[f.id];
+  if (f.type === 'chips') return Array.isArray(v) && v.length > 0;
+  if (f.type === 'radio') return !!v;
+  return v && v.length > 0;
+}
+
+function updateProgress(){
+  const n = COUNTED.filter(fieldFilled).length;
+  document.getElementById('counter').textContent = '已填 ' + n + ' / ' + COUNTED.length + ' 项';
+  // progress dots（按节）
+  const dots = document.getElementById('progress');
+  dots.innerHTML = '';
+  SECTIONS.forEach(sec => {
+    const fs = sec.fields.filter(f => f.type !== 'note');
+    const filled = fs.filter(fieldFilled).length;
+    const d = document.createElement('div');
+    d.className = 'dot' + (filled === fs.length ? ' done' : '');
+    d.title = sec.title;
+    dots.appendChild(d);
+  });
+}
+
+// ============ 生成结果 ============
+function generate(){
+  const missing = COUNTED.filter(f => f.req && !fieldFilled(f));
+  if (missing.length) {
+    const err = document.getElementById('errMsg');
+    err.textContent = '⚠ 必填项未填：' + missing.map(f => f.label).join('、');
+    err.style.display = 'block';
+    // 标红必填未填
+    missing.forEach(f => {
+      const el = document.getElementById(f.id);
+      if (el) el.classList.add('err');
+    });
+    return;
+  }
+  document.getElementById('errMsg').style.display = 'none';
+
+  // 组装文本（按节输出，未填跳过；必填缺失已在上面拦截）
+  let lines = ['【命运报告 · 信息采集】'];
+  SECTIONS.forEach(sec => {
+    const fs = sec.fields.filter(f => f.type !== 'note');
+    const filled = fs.filter(fieldFilled);
+    if (!filled.length) return;
+    lines.push('');
+    lines.push('— ' + sec.title + ' —');
+    filled.forEach(f => {
+      let v = data[f.id];
+      if (f.type === 'chips') v = v.join('、');
+      lines.push(f.label.replace(/\s*[（(].*?[)）]/g,'') + '：' + v);
+    });
+  });
+  lines.push('');
+  lines.push('（注：若需补充，直接回复缺失项即可）');
+  const txt = lines.join('\n');
+  document.getElementById('rText').textContent = txt;
+  document.getElementById('rHint').style.display = 'none';
+  document.getElementById('resultPanel').classList.add('show');
+}
+
+function closeResult(){
+  document.getElementById('resultPanel').classList.remove('show');
+}
+
+function copyResult(){
+  const txt = document.getElementById('rText').textContent;
+  const done = () => {
+    const h = document.getElementById('rHint');
+    h.style.display = 'block';
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done, () => fallbackCopy(txt, done));
+  } else {
+    fallbackCopy(txt, done);
+  }
+}
+
+function fallbackCopy(txt, done){
+  const ta = document.createElement('textarea');
+  ta.value = txt;
+  ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); done(); } catch(e) {}
+  document.body.removeChild(ta);
+}
+
+render();
+</script>
+</body>
+</html>
