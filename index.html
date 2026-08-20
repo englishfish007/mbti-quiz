@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MBTI 简版问卷（16题）</title>
+<style>
+  :root{
+    --bg:#f5f6fa; --card:#ffffff; --primary:#5b6cff; --primary-soft:#eef0ff;
+    --text:#232638; --muted:#8a8fa3; --border:#e6e8f0; --ok:#2ecc71; --ok-soft:#e8f9ef;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; margin:0; padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+    background:var(--bg); color:var(--text); padding-bottom:110px;}
+  .header{background:linear-gradient(135deg,#5b6cff,#8a5bff); color:#fff; padding:22px 18px 20px;}
+  .header h1{font-size:20px; font-weight:700; letter-spacing:1px;}
+  .header p{font-size:12px; opacity:.85; margin-top:6px; line-height:1.6;}
+  .progress{display:flex; gap:4px; margin-top:14px;}
+  .progress .dot{flex:1; height:4px; border-radius:2px; background:rgba(255,255,255,.3);}
+  .progress .dot.done{background:#ffd76a;}
+  .card{background:var(--card); border-radius:14px; margin:12px 14px; padding:16px;
+    box-shadow:0 2px 10px rgba(30,40,90,.05);}
+  .q-num{display:inline-block; font-size:11px; font-weight:700; color:var(--primary);
+    background:var(--primary-soft); border-radius:6px; padding:2px 8px;}
+  .q-title{font-size:15px; font-weight:600; margin:8px 0 12px; line-height:1.55;}
+  .opts{display:flex; flex-direction:column; gap:10px;}
+  .opt{display:flex; align-items:flex-start; gap:10px; border:2px solid var(--border);
+    border-radius:12px; padding:12px 14px; font-size:14px; line-height:1.5;
+    cursor:pointer; transition:all .15s; user-select:none;}
+  .opt .key{flex:none; width:26px; height:26px; border-radius:50%; background:#f0f1f7;
+    color:var(--muted); font-weight:700; font-size:13px; display:flex; align-items:center;
+    justify-content:center;}
+  .opt.sel{border-color:var(--primary); background:var(--primary-soft);}
+  .opt.sel .key{background:var(--primary); color:#fff;}
+  .bottom-bar{position:fixed; left:0; right:0; bottom:0; background:#fff;
+    box-shadow:0 -2px 12px rgba(30,40,90,.08); padding:10px 14px calc(10px + env(safe-area-inset-bottom));}
+  .btn{display:block; width:100%; border:none; border-radius:12px; padding:14px;
+    font-size:16px; font-weight:700; cursor:pointer; transition:all .15s;}
+  .btn-primary{background:var(--primary); color:#fff;}
+  .btn-primary:active{transform:scale(.98); opacity:.9;}
+  .btn-primary:disabled{background:#c3c9ff; color:#fff;}
+  .btn-ghost{background:#f0f1f7; color:var(--text); margin-top:8px; font-size:14px; padding:11px;}
+  .hint{text-align:center; font-size:11px; color:var(--muted); margin-top:8px;}
+  /* result panel */
+  .result-panel{display:none; position:fixed; inset:0; background:rgba(20,24,50,.55);
+    z-index:50; align-items:center; justify-content:center; padding:18px;}
+  .result-panel.show{display:flex;}
+  .result-box{background:#fff; border-radius:16px; width:100%; max-width:420px;
+    max-height:85vh; overflow-y:auto; padding:20px;}
+  .result-box h2{font-size:17px; text-align:center; margin-bottom:4px;}
+  .type-badge{text-align:center; margin:12px 0 2px;}
+  .type-badge .letters{font-size:46px; font-weight:800; color:var(--primary); letter-spacing:6px;}
+  .type-desc{font-size:12px; color:var(--muted); text-align:center; margin-bottom:14px;}
+  .tag-row{display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
+  .tag{font-size:11px; padding:4px 10px; border-radius:20px; background:var(--primary-soft);
+    color:var(--primary); font-weight:600;}
+  .seq-box{background:#f7f8fc; border:1px dashed var(--border); border-radius:10px;
+    padding:10px 12px; font-family:Menlo,Consolas,monospace; font-size:12px; color:#555;
+    line-height:1.7; word-break:break-all; margin-bottom:12px; text-align:center;}
+  .seq-box b{color:var(--primary);}
+  .btn-ok{background:var(--ok); color:#fff;}
+  .btn-copy{background:var(--primary); color:#fff; margin-top:8px;}
+  .mini-hint{font-size:11px; color:var(--muted); text-align:center; margin-top:10px; line-height:1.6;}
+  .dim-row{display:flex; justify-content:space-between; align-items:center; font-size:12px;
+    color:var(--muted); margin:4px 0; background:#fafbff; border-radius:8px; padding:6px 10px;}
+  .dim-row b{color:var(--text);}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>MBTI 简版问卷 · 16题</h1>
+  <p>每题选 A 或 B，凭第一直觉作答（约2分钟）。<br>全部答完点「提交」，即可复制结果发给任何人。</p>
+  <div class="progress" id="progress"></div>
+</div>
+
+<div id="questions"></div>
+
+<div class="bottom-bar">
+  <button class="btn btn-primary" id="submitBtn" disabled onclick="submit()">提交并生成结果</button>
+  <button class="btn btn-ghost" onclick="resetAll()" style="display:none" id="resetBtn">重新填写</button>
+  <div class="hint" id="counter">已选 0 / 16 题</div>
+</div>
+
+<!-- result -->
+<div class="result-panel" id="resultPanel" onclick="if(event.target===this)closeResult()">
+  <div class="result-box">
+    <h2>🎉 你的 MBTI 类型</h2>
+    <div class="type-badge"><div class="letters" id="rLetters">----</div></div>
+    <div class="type-desc" id="rName">——</div>
+    <div class="tag-row" id="rTags"></div>
+
+    <div id="rDims"></div>
+
+    <div style="font-size:12px;color:var(--muted);margin:12px 0 4px;">▼ 答案序列（复制后粘贴到聊天/发给 Hermes 即可解读）</div>
+    <div class="seq-box" id="rSeq"></div>
+
+    <button class="btn btn-ok" onclick="copyResult()">一键复制结果</button>
+    <button class="btn btn-copy" onclick="shareResult()">分享给朋友（微信）</button>
+    <div class="mini-hint" id="rHint">复制成功！粘贴到微信对话框即可发送。</div>
+    <div class="mini-hint" style="margin-top:0;color:#aaa;">注：结果仅作偏好参考，非正式心理测评。</div>
+  </div>
+</div>
+
+<script>
+// ---------------- 题库 ----------------
+const QUESTIONS = [
+  {q:"聚会或团队活动后，你通常感觉：", a:"精力充沛，想继续交流", b:"需要独处休息，恢复能量"},
+  {q:"遇到问题需要解决时，你更倾向于：", a:"先找人讨论，边说边理清思路", b:"自己安静思考，想清楚了再说"},
+  {q:"你的社交圈更接近：", a:"广而浅，认识很多人", b:"窄而深，少数知心好友"},
+  {q:"开会/上课时，你更自然的角色是：", a:"主动发言，即时反应", b:"先观察倾听，想好再开口"},
+  {q:"学习新事物时，你更容易记住：", a:"具体的事实、数据、细节", b:"整体概念、规律、可能性"},
+  {q:"你更相信哪种信息：", a:"亲眼所见、亲身经历的经验", b:"直觉预感、潜在的趋势"},
+  {q:"做事情时，你更关注：", a:"当下的实际情况和步骤", b:"未来的可能性和大局"},
+  {q:"描述一件事时，你更常：", a:"按时间顺序讲具体发生了什么", b:"先讲整体印象和意义"},
+  {q:"做重要决定时，你更看重：", a:"逻辑分析、原则和一致性", b:"对人和关系的影响、感受"},
+  {q:"与人意见冲突时，你更倾向：", a:"坚持道理，把对错讲清楚", b:"优先维护关系，照顾氛围"},
+  {q:"别人向你倾诉烦恼时，你第一反应：", a:"帮 TA 分析问题、给建议", b:"先共情，安抚情绪"},
+  {q:"评价一个方案时，你更常问：", a:"它是否符合逻辑和标准？", b:"大家会不会接受和舒服？"},
+  {q:"面对截止日期，你通常：", a:"提前规划，逐步完成", b:"临近时集中爆发完成"},
+  {q:"旅行/计划时，你更喜欢：", a:"详细行程表，按计划走", b:"大致方向，留灵活余地"},
+  {q:"你的桌面/工作环境更接近：", a:"整洁有序，物品归位", b:"乱中有序，找得到就行"},
+  {q:"当计划被打乱时，你：", a:"感到不适，想办法恢复计划", b:"随遇而安，顺势调整"}
+];
+const DIMS = [
+  {name:"精力来源", l:"E 外向", r:"I 内向", idx:[0,1,2,3]},
+  {name:"信息获取", l:"S 实感", r:"N 直觉", idx:[4,5,6,7]},
+  {name:"决策方式", l:"T 思考", r:"F 情感", idx:[8,9,10,11]},
+  {name:"生活方式", l:"J 判断", r:"P 知觉", idx:[12,13,14,15]}
+];
+const TYPE_NAMES = {
+  "ISTJ":"物流师 · 严谨务实，责任感强",
+  "ISFJ":"守卫者 · 体贴细心，忠诚可靠",
+  "INFJ":"提倡者 · 理想主义，洞察人心",
+  "INTJ":"建筑师 · 战略思维，独立坚定",
+  "ISTP":"鉴赏家 · 冷静灵活，动手能力强",
+  "ISFP":"探险家 · 温和艺术，活在当下",
+  "INFP":"调停者 · 敏感理想，内心丰富",
+  "INTP":"逻辑学家 · 好奇思辨，追求真理",
+  "ESTP":"企业家 · 行动敏捷，善于应变",
+  "ESFP":"表演者 · 热情开朗，享受生活",
+  "ENFP":"竞选者 · 创意充沛，感染力强",
+  "ENTP":"辩论家 · 机敏善辩，点子不断",
+  "ESTJ":"总经理 · 果断高效，组织有力",
+  "ESFJ":"执政官 · 热心助人，维护秩序",
+  "ENFJ":"主人公 · 鼓舞他人，善于领导",
+  "ENTJ":"指挥官 · 天生领袖，目标明确"
+};
+
+let answers = new Array(16).fill(null);
+
+// ---------------- render ----------------
+function render(){
+  const wrap = document.getElementById('questions');
+  wrap.innerHTML = '';
+  QUESTIONS.forEach((item, i) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML =
+      '<span class="q-num">Q' + (i+1) + '</span>' +
+      '<div class="q-title">' + item.q + '</div>' +
+      '<div class="opts">' +
+        '<div class="opt" data-i="' + i + '" data-v="A" onclick="pick(this)">' +
+          '<span class="key">A</span><span>' + item.a + '</span></div>' +
+        '<div class="opt" data-i="' + i + '" data-v="B" onclick="pick(this)">' +
+          '<span class="key">B</span><span>' + item.b + '</span></div>' +
+      '</div>';
+    wrap.appendChild(card);
+  });
+  updateProgress();
+}
+
+function pick(el){
+  const i = +el.dataset.i;
+  answers[i] = el.dataset.v;
+  const opts = el.parentElement.querySelectorAll('.opt');
+  opts.forEach(o => o.classList.toggle('sel', o === el));
+  updateProgress();
+}
+
+function updateProgress(){
+  const n = answers.filter(a => a !== null).length;
+  document.getElementById('counter').textContent = '已选 ' + n + ' / 16 题';
+  document.getElementById('submitBtn').disabled = n < 16;
+  const dots = document.getElementById('progress');
+  dots.innerHTML = '';
+  answers.forEach(a => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (a ? ' done' : '');
+    dots.appendChild(d);
+  });
+}
+
+function resetAll(){
+  answers = new Array(16).fill(null);
+  render();
+  document.getElementById('resetBtn').style.display = 'none';
+}
+
+// ---------------- compute ----------------
+function computeType(seq){
+  let type = '';
+  DIMS.forEach(dim => {
+    const vals = dim.idx.map(i => seq[i]);
+    const nA = vals.filter(v => v === 'A').length;
+    type += (nA >= 2 ? dim.l[0] : dim.r[0]);
+  });
+  return type;
+}
+
+// ---------------- result ----------------
+function submit(){
+  if (answers.includes(null)) return;
+  const seq = answers.join(',');
+  const type = computeType(answers);
+  document.getElementById('rLetters').textContent = type;
+  document.getElementById('rName').textContent = TYPE_NAMES[type] || type;
+  document.getElementById('rTags').innerHTML =
+    '<span class="tag">' + TYPE_NAMES[type].split(' · ')[0] + '</span>' +
+    '<span class="tag">16题简版</span>';
+
+  // dimension bars
+  let dimHtml = '';
+  DIMS.forEach(dim => {
+    const nA = dim.idx.map(i => answers[i]).filter(v => v === 'A').length;
+    const nB = 4 - nA;
+    dimHtml += '<div class="dim-row"><span>' + dim.l + ' <b>' + nA + '</b></span>' +
+      '<span style="color:#aaa;font-size:11px;">' + dim.name + '</span>' +
+      '<span><b>' + nB + '</b> ' + dim.r + '</span></div>';
+  });
+  document.getElementById('rDims').innerHTML = dimHtml;
+
+  document.getElementById('rSeq').innerHTML =
+    '答案：<b>' + seq + '</b><br>类型：<b>' + type + '</b>（' + (TYPE_NAMES[type].split(' · ')[0]) + '）';
+  document.getElementById('rHint').style.display = 'none';
+  document.getElementById('resultPanel').classList.add('show');
+  document.getElementById('resetBtn').style.display = 'block';
+}
+
+function closeResult(){
+  document.getElementById('resultPanel').classList.remove('show');
+}
+
+function getResultText(){
+  const seq = answers.join(',');
+  const type = computeType(answers);
+  return '【MBTI 16题简版】\n答案：' + seq + '\n我的类型：' + type + '（' + (TYPE_NAMES[type].split(' · ')[0]) + '）\n（结果仅作偏好参考）';
+}
+
+function copyResult(){
+  const txt = getResultText();
+  const done = () => {
+    const h = document.getElementById('rHint');
+    h.textContent = '✅ 已复制！粘贴到微信对话框即可发送（对方把答案发回来即可解读）';
+    h.style.display = 'block';
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done, () => fallbackCopy(txt, done));
+  } else {
+    fallbackCopy(txt, done);
+  }
+}
+
+function fallbackCopy(txt, done){
+  const ta = document.createElement('textarea');
+  ta.value = txt;
+  ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); done(); } catch(e) {}
+  document.body.removeChild(ta);
+}
+
+function shareResult(){
+  copyResult();
+  setTimeout(() => {
+    // 尝试微信自带分享（网页右上角菜单）；同时提示
+    alert('已复制结果！\n\n现在点右上角「···」→ 发送给朋友，把本问卷发给对方；\n对方填写后把「答案：A,B,...」一行发回即可解读。');
+  }, 300);
+}
+
+render();
+</script>
+</body>
+</html>
