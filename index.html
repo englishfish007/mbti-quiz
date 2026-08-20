@@ -127,7 +127,7 @@
 <div class="bottom-bar">
   <button class="btn btn-primary" id="mbtiSubmitBtn" onclick="MBTI.submit()" disabled>提交并生成结果</button>
   <button class="btn btn-ghost" id="mbtiResetBtn" onclick="MBTI.resetAll()" style="display:none">重新填写</button>
-  <div class="hint" id="mbtiCounter">已选 0 / 16 题</div>
+  <div class="hint" id="mbtiCounter">已选 0 / 40 题</div>
 
   <button class="btn btn-primary" id="fortuneSubmitBtn" onclick="FORTUNE.generate()" style="display:none">生成结果</button>
   <div class="hint" id="fortuneCounter" style="display:none">已填 0 / 26 项</div>
@@ -200,28 +200,56 @@ function switchTab(name){
 // ============================================================
 const MBTI = (function(){
   const QUESTIONS = [
-    {q:"聚会或团队活动后，你通常感觉：", a:"精力充沛，想继续交流", b:"需要独处休息，恢复能量"},
+    // E/I 1-10: A=E, B=I
+    {q:"聚会或团队活动结束后，你通常感觉：", a:"精力充沛，想继续交流", b:"需要独处休息，恢复能量"},
     {q:"遇到问题需要解决时，你更倾向于：", a:"先找人讨论，边说边理清思路", b:"自己安静思考，想清楚了再说"},
     {q:"你的社交圈更接近：", a:"广而浅，认识很多人", b:"窄而深，少数知心好友"},
     {q:"开会/上课时，你更自然的角色是：", a:"主动发言，即时反应", b:"先观察倾听，想好再开口"},
+    {q:"周末空闲时，你更想：", a:"约朋友出门、参加活动", b:"宅在家里，做自己的事"},
+    {q:"到一个新环境（新公司/新圈子），你会：", a:"主动认识人，尽快融入", b:"先观察一段时间再说"},
+    {q:"与人相处后，你觉得哪种更累：", a:"长时间独处更累（需要人陪）", b:"长时间社交更累（需要独处）"},
+    {q:"你更常被形容为：", a:"健谈、外向、热情", b:"安静、内敛、沉稳"},
+    {q:"当你有想法时，你更倾向于：", a:"说出来再整理，边讲边成形", b:"自己先想透，再讲出来"},
+    {q:"在人群中的你，更像：", a:"自来熟，容易热场", b:"慢热，熟了才话多"},
+    // S/N 11-20: A=S, B=N
     {q:"学习新事物时，你更容易记住：", a:"具体的事实、数据、细节", b:"整体概念、规律、可能性"},
     {q:"你更相信哪种信息：", a:"亲眼所见、亲身经历的经验", b:"直觉预感、潜在的趋势"},
     {q:"做事情时，你更关注：", a:"当下的实际情况和步骤", b:"未来的可能性和大局"},
     {q:"描述一件事时，你更常：", a:"按时间顺序讲具体发生了什么", b:"先讲整体印象和意义"},
+    {q:"看说明书/教程时，你倾向：", a:"一步步按顺序看，照做", b:"先跳着看结论和重点"},
+    {q:"你更喜欢的话题是：", a:"实际发生过的事、具体经验", b:"理论、设想、未来的可能"},
+    {q:"做决定时，你更依赖：", a:"已有的经验和可靠事实", b:"预感、灵感和直觉"},
+    {q:"面对新鲜事物，你第一反应：", a:"先看它具体怎么用", b:"先想它能带来什么新可能"},
+    {q:"回顾过去时，你更容易想起：", a:"当时的具体场景和细节", b:"当时的感受和整体氛围"},
+    {q:"你更欣赏哪种人：", a:"脚踏实地、把事情做扎实的人", b:"脑洞大开、想法层出不穷的人"},
+    // T/F 21-30: A=T, B=F
     {q:"做重要决定时，你更看重：", a:"逻辑分析、原则和一致性", b:"对人和关系的影响、感受"},
     {q:"与人意见冲突时，你更倾向：", a:"坚持道理，把对错讲清楚", b:"优先维护关系，照顾氛围"},
     {q:"别人向你倾诉烦恼时，你第一反应：", a:"帮 TA 分析问题、给建议", b:"先共情，安抚情绪"},
     {q:"评价一个方案时，你更常问：", a:"它是否符合逻辑和标准？", b:"大家会不会接受和舒服？"},
+    {q:"当同事犯错时，你更在意：", a:"错在哪、如何纠正", b:"他的感受、会不会难堪"},
+    {q:"争论中，你更在意的是：", a:"谁的道理对", b:"别伤到和气"},
+    {q:"面对批评，你更能接受：", a:"直接指出问题所在", b:"委婉、顾面子的说法"},
+    {q:"你做决定的依据更多是：", a:"客观标准和利弊分析", b:"个人感受与他人意见"},
+    {q:"在团队中，你更常扮演：", a:"冷静指出问题的那个人", b:"照顾大家情绪的那个人"},
+    {q:"你觉得哪种说法更像你：", a:"对事不对人，先把事办成", b:"先顾人，再谈事"},
+    // J/P 31-40: A=J, B=P
     {q:"面对截止日期，你通常：", a:"提前规划，逐步完成", b:"临近时集中爆发完成"},
     {q:"旅行/计划时，你更喜欢：", a:"详细行程表，按计划走", b:"大致方向，留灵活余地"},
     {q:"你的桌面/工作环境更接近：", a:"整洁有序，物品归位", b:"乱中有序，找得到就行"},
-    {q:"当计划被打乱时，你：", a:"感到不适，想办法恢复计划", b:"随遇而安，顺势调整"}
+    {q:"当计划被打乱时，你：", a:"感到不适，想办法恢复计划", b:"随遇而安，顺势调整"},
+    {q:"你的做事风格是：", a:"先定计划，按部就班", b:"边做边调整，灵活应变"},
+    {q:"对于约定和日程，你：", a:"喜欢提前确定，讨厌临时变", b:"随时可以，临时起意没问题"},
+    {q:"你的生活状态更接近：", a:"清单+节奏，规律运转", b:"随性+即兴，弹性安排"},
+    {q:"面对多项任务，你更倾向：", a:"列优先级，一项项完成", b:"想到哪个做哪个，穿插进行"},
+    {q:"对你来说，哪种更痛苦：", a:"事情悬而未决、没有着落", b:"被计划绑死、失去自由"},
+    {q:"你更享受的是：", a:"把计划一步步做完的踏实感", b:"过程中随时改变的惊喜感"}
   ];
   const DIMS = [
-    {name:"精力来源", l:"E 外向", r:"I 内向", idx:[0,1,2,3]},
-    {name:"信息获取", l:"S 实感", r:"N 直觉", idx:[4,5,6,7]},
-    {name:"决策方式", l:"T 思考", r:"F 情感", idx:[8,9,10,11]},
-    {name:"生活方式", l:"J 判断", r:"P 知觉", idx:[12,13,14,15]}
+    {name:"精力来源", l:"E 外向", r:"I 内向", start:0},
+    {name:"信息获取", l:"S 实感", r:"N 直觉", start:10},
+    {name:"决策方式", l:"T 思考", r:"F 情感", start:20},
+    {name:"生活方式", l:"J 判断", r:"P 知觉", start:30}
   ];
   const TYPE_NAMES = {
     "ISTJ":"物流师 · 严谨务实，责任感强","ISFJ":"守卫者 · 体贴细心，忠诚可靠",
@@ -233,7 +261,7 @@ const MBTI = (function(){
     "ESTJ":"总经理 · 果断高效，组织有力","ESFJ":"执政官 · 热心助人，维护秩序",
     "ENFJ":"主人公 · 鼓舞他人，善于领导","ENTJ":"指挥官 · 天生领袖，目标明确"
   };
-  let answers = new Array(16).fill(null);
+  let answers = new Array(40).fill(null);
 
   function dirty(){ return answers.some(a => a !== null); }
 
@@ -267,8 +295,8 @@ const MBTI = (function(){
 
   function updateProgress(){
     const n = answers.filter(a => a !== null).length;
-    document.getElementById('mbtiCounter').textContent = '已选 ' + n + ' / 16 题';
-    document.getElementById('mbtiSubmitBtn').disabled = n < 16;
+    document.getElementById('mbtiCounter').textContent = '已选 ' + n + ' / 40 题';
+    document.getElementById('mbtiSubmitBtn').disabled = n < 40;
     const dots = document.getElementById('mbtiProgress');
     dots.innerHTML = '';
     answers.forEach(a => {
@@ -279,7 +307,7 @@ const MBTI = (function(){
   }
 
   function resetAll(){
-    answers = new Array(16).fill(null);
+    answers = new Array(40).fill(null);
     render();
     document.getElementById('mbtiResetBtn').style.display = 'none';
   }
@@ -287,9 +315,9 @@ const MBTI = (function(){
   function computeType(seq){
     let type = '';
     DIMS.forEach(dim => {
-      const vals = dim.idx.map(i => seq[i]);
-      const nA = vals.filter(v => v === 'A').length;
-      type += (nA >= 2 ? dim.l[0] : dim.r[0]);
+      let nA = 0;
+      for (let i = dim.start; i < dim.start + 10; i++) if (seq[i] === 'A') nA++;
+      type += (nA >= 5 ? dim.l[0] : dim.r[0]);
     });
     return type;
   }
@@ -302,11 +330,11 @@ const MBTI = (function(){
     document.getElementById('rName').textContent = TYPE_NAMES[type] || type;
     const cn = (TYPE_NAMES[type] || '').split(' · ')[0];
     document.getElementById('rTags').innerHTML =
-      '<span class="tag">' + cn + '</span><span class="tag">16题简版</span>';
+      '<span class="tag">' + cn + '</span><span class="tag">40题完整版</span>';
     let dimHtml = '';
     DIMS.forEach(dim => {
       const nA = dim.idx.map(i => answers[i]).filter(v => v === 'A').length;
-      const nB = 4 - nA;
+      const nB = 10 - nA;
       dimHtml += '<div class="dim-row"><span>' + dim.l + ' <b>' + nA + '</b></span>' +
         '<span style="color:#aaa;font-size:11px;">' + dim.name + '</span>' +
         '<span><b>' + nB + '</b> ' + dim.r + '</span></div>';
@@ -323,7 +351,7 @@ const MBTI = (function(){
     const seq = answers.join(',');
     const type = computeType(answers);
     const cn = (TYPE_NAMES[type] || '').split(' · ')[0];
-    return '【MBTI 16题简版】\n答案：' + seq + '\n我的类型：' + type + '（' + cn + '）\n（结果仅作偏好参考）';
+    return '【MBTI 40题完整版】\n答案：' + seq + '\n我的类型：' + type + '（' + cn + '）\n（结果仅作偏好参考）';
   }
 
   function copyResult(){
@@ -368,7 +396,7 @@ const FORTUNE = (function(){
      ]},
     {id:"C", title:"C. 心理偏好层", desc:"科学底层，MBTI 辅助", badge:"推荐填写",
      fields:[
-       {id:"mbti", label:"MBTI 类型", example:"已知填类型（如 INTJ）/ 未知 → 可先做上方 16 题问卷 / 跳过", type:"text", ph:"如 INTJ，或填：不知道"},
+       {id:"mbti", label:"MBTI 类型", example:"已知填类型（如 INTJ）/ 未知 → 可先做上方 40 题问卷 / 跳过", type:"text", ph:"如 INTJ，或填：不知道"},
        {id:"stress", label:"压力时第一反应", example:"先独处想清楚 / 找人倾诉 / 立刻行动", type:"radio", opts:["先独处想清楚","找人倾诉","立刻行动"]}
      ]},
     {id:"D", title:"D. 历史校准", desc:"验证排盘，最增值", badge:"推荐填写",
